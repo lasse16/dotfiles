@@ -19,20 +19,29 @@
     system = "x86_64-linux";
     pkgs = import nixpkgs {inherit system;};
     pkgs-neovim = import nixpkgs-neovim {inherit system;};
+
+    # Every directory under ./hosts containing a default.nix is a host;
+    # the directory name becomes both the flake attribute and the hostname.
+    hosts = builtins.filter (name: builtins.pathExists ./hosts/${name}/default.nix) (
+      builtins.attrNames (builtins.readDir ./hosts)
+    );
   in {
     overlays.default = import ./overlays;
 
-    nixosConfigurations = {
-      nixos = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = {inherit system pkgs-neovim;};
+    nixosConfigurations = nixpkgs.lib.genAttrs hosts (
+      name:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {inherit system pkgs-neovim nixos-wsl;};
 
-        modules = [
-          nixos-wsl.nixosModules.default
-          ./configuration.nix
-          {nixpkgs.overlays = [self.overlays.default];}
-        ];
-      };
-    };
+          modules = [
+            ./hosts/${name}/default.nix
+            {
+              networking.hostName = name;
+              nixpkgs.overlays = [self.overlays.default];
+            }
+          ];
+        }
+    );
   };
 }
