@@ -8,10 +8,13 @@
   lib,
   pkgs,
   pkgs-neovim,
+  nixos-wsl,
   ...
 }: let
   user = "lasse";
 in {
+  imports = [nixos-wsl.nixosModules.default];
+
   wsl.enable = true;
   wsl.defaultUser = user;
   wsl.usbip.enable = true;
