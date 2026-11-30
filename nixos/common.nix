@@ -10,7 +10,10 @@
 in {
   users.users.${user} = {
     isNormalUser = lib.mkDefault true;
-    extraGroups = ["wheel" "podman"];
+    extraGroups = [
+      "wheel"
+      "podman"
+    ];
   };
 
   time = {
