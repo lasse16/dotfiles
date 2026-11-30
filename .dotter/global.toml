@@ -74,7 +74,7 @@ depends = ["bash"]
 "khard/khard.conf" = { target = "~/.config/khard/khard.conf", type = "symbolic" }
 
 [markdown.files]
-"formatters/markdown/.mdslw.toml" = { target = "~/.mdslw.toml", type = "symbolic" }
+"language-tools/markdown/formatters/.mdslw.toml" = { target = "~/.mdslw.toml", type = "symbolic" }
 
 [nixos.files]
 "nixos/configuration.nix" = { target = "/etc/nixos/configuration.nix", type = "symbolic" }
@@ -119,8 +119,8 @@ depends = ["bash"]
 "volta.home" = "~/.config/volta"
 
 [yaml.files]
-"formatters/yaml/yamlfmt.yml" = { target = "~/.config/yamlfmt/yamlfmt.yml", type = "symbolic" }
-"linters/yaml/yamllint.yml" = { target = "~/.config/yamllint/config", type = "symbolic" }
+"language-tools/yaml/formatters/yamlfmt.yml" = { target = "~/.config/yamlfmt/yamlfmt.yml", type = "symbolic" }
+"language-tools/yaml/linters/yamllint.yml" = { target = "~/.config/yamllint/config", type = "symbolic" }
 
 [zk.files]
 "zk/config.toml" = { target = "~/.config/zk/config.toml", type = "symbolic" }
