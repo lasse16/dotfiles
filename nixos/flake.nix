@@ -1,5 +1,5 @@
 {
-  description = "My NixOS-WSL setup";
+  description = "Multi-host NixOS configuration";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
@@ -17,7 +17,6 @@
     nixos-wsl,
   }: let
     system = "x86_64-linux";
-    pkgs = import nixpkgs {inherit system;};
     pkgs-neovim = import nixpkgs-neovim {inherit system;};
 
     # Every directory under ./hosts containing a default.nix is a host;
@@ -35,6 +34,7 @@
           specialArgs = {inherit system pkgs-neovim nixos-wsl;};
 
           modules = [
+            ./common.nix
             ./hosts/${name}/default.nix
             {
               networking.hostName = name;
