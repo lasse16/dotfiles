@@ -13,11 +13,68 @@
 
 # Key bindings
 # ------------
+# Determine what C-t should select based on the command before the cursor.
+# Prints "dir" or "forgit <command>"; prints nothing for the default file selection.
+__fzf_context__() {
+  local line="${READLINE_LINE:0:${READLINE_POINT:-0}}"
+  # Only look at the current simple command
+  line="${line##*[|;&(]}"
+  local -a words
+  read -r -a words <<< "$line"
+  # Without trailing whitespace the last word is still being typed
+  if [[ -n "$line" && "$line" != *[[:space:]] && ${#words[@]} -gt 0 ]]; then
+    unset 'words[${#words[@]}-1]'
+  fi
+
+  [[ -z "${words[0]}" ]] && return 0
+
+  # Resolve shell aliases (alias g=git, alias gco='git checkout') on the command word
+  local expansion i
+  local -a expanded
+  for i in 1 2 3 4 5; do
+    expansion="${BASH_ALIASES[${words[0]}]}"
+    [[ -z "$expansion" ]] && break
+    read -r -a expanded <<< "$expansion"
+    [[ "${expanded[0]}" == "${words[0]}" ]] && break
+    words=("${expanded[@]}" "${words[@]:1}")
+  done
+
+  # Resolve git aliases (git co -> git checkout); shell aliases (!cmd) are left alone
+  if [[ "${words[0]}" == git ]]; then
+    for i in 1 2 3 4 5; do
+      expansion="$(git config --get "alias.${words[1]}" 2> /dev/null)"
+      [[ -z "$expansion" || "$expansion" == !* ]] && break
+      read -r -a expanded <<< "$expansion"
+      [[ "${expanded[0]}" == "${words[1]}" ]] && break
+      words=(git "${expanded[@]}" "${words[@]:2}")
+    done
+  fi
+
+  # Same list of directory commands as fzf's own `**<TAB>` completion
+  if [[ " ${FZF_COMPLETION_DIR_COMMANDS-cd pushd rmdir} " == *" ${words[0]} "* ]]; then
+    [[ ${#words[@]} -eq 1 ]] && echo dir
+    return 0
+  fi
+
+  if [[ "${words[0]}" == git && ${#words[@]} -eq 2 ]]; then
+    case "${words[1]}" in
+      checkout|switch) echo "forgit checkout_branch" ;;
+      rebase) echo "forgit rebase" ;;
+      add) echo "forgit add" ;;
+    esac
+  fi
+}
+
+# $ctx is inherited from fzf-file-widget
 __fzf_select__() {
   local cmd="${FZF_CTRL_T_COMMAND:-"command find -L . -mindepth 1 \\( -path '*/\\.*' -o -fstype 'sysfs' -o -fstype 'devfs' -o -fstype 'devtmpfs' -o -fstype 'proc' \\) -prune \
     -o -type f -print \
     -o -type d -print \
     -o -type l -print 2> /dev/null | cut -b3-"}"
+  if [[ "$ctx" == dir ]]; then
+    cmd="${FZF_ALT_C_COMMAND:-"command find -L . -mindepth 1 \\( -path '*/\\.*' -o -fstype 'sysfs' -o -fstype 'devfs' -o -fstype 'devtmpfs' -o -fstype 'proc' \\) -prune \
+      -o -type d -print 2> /dev/null | cut -b3-"}"
+  fi
   eval "$cmd" | FZF_DEFAULT_OPTS="--height ${FZF_TMUX_HEIGHT:-40%} --reverse --bind=ctrl-z:ignore $FZF_DEFAULT_OPTS $FZF_CTRL_T_OPTS" $(__fzfcmd) -m "$@" | while read -r item; do
     printf '%q ' "$item"
   done
@@ -32,7 +89,22 @@ __fzfcmd() {
 }
 
 fzf-file-widget() {
-  local selected="$(__fzf_select__)"
+  local ctx="$(__fzf_context__)"
+  if [[ "$ctx" == forgit* ]]; then
+    # forgit runs the git action itself, so the typed command is replaced
+    echo
+    git-forgit ${ctx#forgit }
+    READLINE_LINE=""
+    READLINE_POINT=0
+    return
+  fi
+  local selected
+  # Like fzf's `cd **<TAB>`, directory commands take a single selection
+  if [[ "$ctx" == dir ]]; then
+    selected="$(__fzf_select__ +m)"
+  else
+    selected="$(__fzf_select__)"
+  fi
   READLINE_LINE="${READLINE_LINE:0:$READLINE_POINT}$selected${READLINE_LINE:$READLINE_POINT}"
   READLINE_POINT=$(( READLINE_POINT + ${#selected} ))
 }
