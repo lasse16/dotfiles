@@ -30,6 +30,7 @@ local servers_to_enable = {
     "terraformls",
     "tflint",
     "ts_ls",
+    "ty",
     "yamlls",
 }
 
