@@ -13,7 +13,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 -- Setup default config for specified servers
 local servers_to_enable = {
     "ansiblels",
-    "basedpyright",
     "cooklang",
     "emmet_ls",
     "gopls",
@@ -26,7 +25,6 @@ local servers_to_enable = {
     "nil_ls",
     "nixd",
     "pylsp",
-    "ruff",
     "rumdl",
     "taplo",
     "terraformls",
@@ -81,21 +79,23 @@ vim.lsp.config("marksman", {
     root_markers = { { ".marksman.toml", "_quarto.yml" }, ".git" },
 })
 
-vim.lsp.config("ruff", {
-    trace = "messages",
-    init_options = {
-        settings = {
-            logLevel = "debug",
-        },
-    },
-})
-
-vim.lsp.config("basedpyright", {
+-- Needs: python-lsp-server python-lsp-ruff pylsp-rope pylsp-mypy (rope_* are built in, needs `rope`)
+vim.lsp.config("pylsp", {
     settings = {
-        basedpyright = {
-            analysis = {
-                logLevel = "Error",
-                typeCheckingMode = "standard",
+        pylsp = {
+            plugins = {
+                -- Ruff replaces the default linters and formatters
+                ruff = { enabled = true, formatEnabled = true },
+                pycodestyle = { enabled = false },
+                pyflakes = { enabled = false },
+                mccabe = { enabled = false },
+                autopep8 = { enabled = false },
+                yapf = { enabled = false },
+                -- Rope: refactoring code actions come from pylsp-rope
+                rope_autoimport = { enabled = true, completions = { enabled = true } },
+                rope_completion = { enabled = true },
+		-- disable type-checking
+                pylsp_mypy = { enabled = false, live_mode = false },
             },
         },
     },
