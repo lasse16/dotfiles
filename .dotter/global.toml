@@ -3,6 +3,7 @@
 [alacritty]
 [bash]
 depends = ["environment"]
+[copilot]
 [direnv]
 [environment]
 [fzf]
@@ -39,6 +40,9 @@ depends = ["bash"]
 
 [bash.variables]
 "bash.browser" = "firefox"
+
+[copilot.files]
+"github-copilot/instructions.md" = { target = "~/.copilot/copilot-instructions.md", type = "symbolic" }
 
 [environment.variables]
 # Replace this by future dotter built-in variable (Maybe)
