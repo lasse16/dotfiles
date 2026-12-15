@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# Open media URLs or files in the Windows "Medienwiedergabe" app from WSL.
+# The app has no URL argument, but it opens playlist files, so the arguments
+# are wrapped into an .m3u playlist. Options (-*) are ignored so the script
+# can be used as a drop-in for $PLAYER.
+
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+	echo "Usage: ${0##*/} [--option]... <url|file>..." >&2
+	exit 1
+fi
+
+playlist="${TMPDIR:-/tmp}/medienwiedergabe.m3u"
+printf '#EXTM3U\n' >"$playlist"
+
+for arg in "$@"; do
+	case "$arg" in
+	-*) ;;
+	*://*) printf '%s\n' "$arg" >>"$playlist" ;;
+	*) wslpath -w "$(realpath "$arg")" >>"$playlist" ;;
+	esac
+done
+
+powershell.exe -NoProfile -Command "Start-Process '$(wslpath -w "$playlist")'"
