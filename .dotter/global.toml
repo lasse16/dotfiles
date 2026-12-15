@@ -40,6 +40,7 @@ depends = ["bash"]
 
 [bash.variables]
 "bash.browser" = "firefox"
+"bash.player" = "mpv"
 
 [copilot.files]
 "github-copilot/instructions.md" = { target = "~/.copilot/copilot-instructions.md", type = "symbolic" }
